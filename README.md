@@ -18,6 +18,6 @@ Every click adds one atom or one full copy of an existing compound. Pick two or 
 
 Every result is keyed by its exact elemental composition, so changing ingredient order or arriving at the same formula by another route won't create duplicates. A curated list identifies familiar real formulas, including a few elemental molecules. Mixing is a game mechanic and does not simulate chemical reactions or distinguish different structures with the same formula.
 
-Other results receive a deterministic name. The naming grammar escalates through five levels as atom counts grow. Atom counts use JavaScript BigInt, so repeated recombination can exceed the safe integer range without losing precision. There is no fixed end state or maximum recipe size in the rules.
+Fictional results get deterministic, chemistry-inspired names. Small recipes use stoichiometric prefixes such as di- and tetra- and familiar endings such as -oxide and -chloride. Larger recipes use cluster names and progressively stranger descriptors and phase labels. These fictional descriptors are part of the game. The formula gives the exact composition. Atom counts use JavaScript BigInt, so repeated recombination can exceed the safe integer range without losing precision. There is no fixed end state or maximum recipe size in the rules.
 
 The fonts in `assets/` are distributed under the included SIL Open Font Licenses. The banner illustration was generated for this project.

@@ -43,6 +43,8 @@ const classics = [
 ];
 
 const subscripts = "₀₁₂₃₄₅₆₇₈₉";
+const superscripts = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const toSuperscript = count => String(count).replace(/\d/g, digit => superscripts[digit]);
 const toSubscript = count => String(count).replace(/\d/g, digit => subscripts[digit]);
 const displayTerm = (symbol, count) => symbol + (count === 1n ? "" : toSubscript(count));
 
@@ -71,39 +73,85 @@ function hash(text) {
   return result >>> 0;
 }
 
-function fictionalName(key, atoms, atomCount) {
-  const parts = Object.keys(atoms).sort((a, b) => bySymbol.get(a).number - bySymbol.get(b).number);
+const prefixes = [
+  "", "mono", "di", "tri", "tetra", "penta", "hexa", "hepta", "octa", "nona", "deca",
+  "undeca", "dodeca", "trideca", "tetradeca", "pentadeca", "hexadeca", "heptadeca",
+  "octadeca", "nonadeca", "icosa",
+];
+
+// Use the conventional order of common binary compound endings for the game's names.
+const namingRank = new Map("B Ge Si C Bi Sb As P N H Po Te Se S Ts At I Br Cl O F"
+  .split(" ").map((symbol, index) => [symbol, index + 1]));
+
+const anionNames = {
+  H: "hydride", B: "boride", C: "carbide", Si: "silicide", Ge: "germanide",
+  N: "nitride", P: "phosphide", As: "arsenide", Sb: "antimonide", Bi: "bismuthide",
+  O: "oxide", S: "sulfide", Se: "selenide", Te: "telluride", Po: "polonide",
+  Li: "lithide", Na: "sodide", Al: "aluminide", Cu: "cupride", Ag: "argentide", Au: "auride",
+  F: "fluoride", Cl: "chloride", Br: "bromide", I: "iodide", At: "astatide", Ts: "tennesside",
+};
+
+const tiers = [
+  { limit: 4n, chaos: "Unusual" },
+  { limit: 8n, chaos: "Oddball", modifiers: ["metastable", "fluxional", "high-strain", "anharmonic"] },
+  { limit: 16n, chaos: "Unhinged", modifiers: ["hypercoordinated", "radical-coupled", "overbridged", "valence-strained"] },
+  { limit: 64n, chaos: "Symmetry breach", modifiers: ["symmetry-inverted", "coordination-runaway", "antibonding-saturated", "polymorph-unstable"] },
+  { limit: null, chaos: "Valence overflow", modifiers: ["valence-fractured", "orbital-runaway", "topology-collapsed", "symmetry-catastrophic"] },
+];
+const phases = ["α", "β", "γ", "δ", "ε", "ζ"];
+
+const capitalise = word => word[0].toUpperCase() + word.slice(1);
+const elementName = symbol => bySymbol.get(symbol).name.toLowerCase();
+
+function prefixed(root, count, omitMono = false) {
+  if (count === 1n && omitMono) return root;
+  const prefix = prefixes[Number(count)];
+  if (root === "oxide" && ["mono", "tetra", "penta", "hepta"].includes(prefix)) {
+    return prefix.slice(0, -1) + root;
+  }
+  return prefix + root;
+}
+
+function stoichiometricName(parts) {
+  const [first, second] = parts;
+  if (parts.length === 1 && first[1] <= 20n) return prefixed(elementName(first[0]), first[1]);
+
+  if (parts.length === 2 && parts.every(([, count]) => count <= 20n)) {
+    const [a, aCount] = first;
+    const [b, bCount] = second;
+    const secondRoot = anionNames[b] ?? elementName(b) + "ide";
+    return prefixed(elementName(a), aCount, true) + " " + prefixed(secondRoot, bCount);
+  }
+
+  if (parts.length <= 4 && parts.every(([, count]) => count <= 20n)) {
+    return parts.map(([symbol, count]) => prefixed(elementName(symbol), count, true)).join("–") + " cluster";
+  }
+
+  // Large mixtures use a compact cluster name. The full composition is displayed separately.
+  const mostAbundant = [...parts].sort(([, a], [, b]) => a > b ? -1 : a < b ? 1 : 0).slice(0, 3);
+  const leaders = new Set(mostAbundant.map(([symbol]) => symbol));
+  const roots = parts.filter(([symbol]) => leaders.has(symbol)).map(([symbol, count]) =>
+    count > 20n && count < 1000n ? `${elementName(symbol)}(${count})` : elementName(symbol)
+  ).join("–");
+  return roots + (parts.length > leaders.size ? " mixed-element cluster" : " cluster");
+}
+
+function fictionalName(key, parts, atomCount) {
+  const tier = tiers.findIndex(({ limit }) => limit === null || atomCount < limit);
+  const { chaos, modifiers } = tiers[tier];
+  const base = stoichiometricName(parts);
+  if (!modifiers) return { name: capitalise(base), chaos };
+
   const seed = hash(key);
-  const pick = (terms, salt) => terms[hash(seed + salt) % terms.length];
-  const stem = parts.map(symbol => bySymbol.get(symbol).name.slice(0, 3).toLowerCase());
-  const root = stem[0][0].toUpperCase() + stem[0].slice(1) + (stem.at(-1) === stem[0] ? "" : stem.at(-1));
-
-  if (atomCount < 4n) {
-    return { name: root + pick(["ide", "ate", "ium", "ene", "ite"], "suffix"), chaos: "Unusual" };
+  const modifier = modifiers[(seed >>> 16) % modifiers.length];
+  const phase = phases[(seed >>> 8) % phases.length];
+  let annotation = tier >= 3 ? ` (phase ${phase})` : "";
+  if (tier === 4) {
+    const count = String(atomCount);
+    const size = count.length <= 6 ? `${count} atoms` : `~${count[0]}.${count.slice(1, 3)} × 10${toSuperscript(count.length - 1)} atoms`;
+    annotation = ` (phase ${phase}, ${size})`;
   }
-  if (atomCount < 8n) {
-    return {
-      name: pick(["Dizzy", "Wobbly", "Pickled", "Spicy", "Fizzing", "Dusty", "Suspicious"], "odd") + " " + root + "ium",
-      chaos: "Oddball",
-    };
-  }
-  const subject = pick(["Goblin Custard", "Vacuum Gremlin", "Disco Sludge", "Moon Gravy", "Opera Jelly", "Chaos Lasagna", "Anxious Pudding", "Bureaucratic Goo"], "subject");
-  if (atomCount < 16n) {
-    return {
-      name: pick(["Forbidden", "Turbo", "Haunted", "Microwaved", "Unsupervised", "Part-Time"], "wild") + " " + subject,
-      chaos: "Unhinged",
-    };
-  }
-  const origin = pick(["the Tuesday Dimension", "the Cosmic Lost & Found", "a Very Small Apocalypse", "the Moon’s Complaint Desk", "the Department of Weird Soup", "a Parallel Food Court"], "origin");
-  if (atomCount < 64n) return { name: subject + " from " + origin, chaos: "Interdimensional" };
-
-  const title = pick(["Baron", "Supreme Director", "Acting Emperor", "Doctor", "Appointed Menace", "Deputy Mayor"], "title");
-  const calamity = pick(["the periodic table filed for custody", "gravity took a personal day", "the universe left the group chat", "the moon asked for a restraining order", "the lab coat became sentient", "Tuesday was cancelled"], "ending");
-  // The exact count keeps growing after the last naming tier, even on repeated self-mixes.
-  return {
-    name: `${title} of ${subject} from ${origin}, Incident ${atomCount} (${calamity})`,
-    chaos: "Reality break",
-  };
+  return { name: capitalise(modifier) + " " + base + annotation, chaos };
 }
 
 function identify(atoms) {
@@ -112,11 +160,13 @@ function identify(atoms) {
   const classic = known.get(key);
   if (classic) return { ...classic, key, atoms, atomCount, real: true };
 
+  const parts = Object.entries(atoms).sort(([a], [b]) =>
+    (namingRank.get(a) ?? 0) - (namingRank.get(b) ?? 0) || bySymbol.get(a).number - bySymbol.get(b).number
+  );
   return {
     key, atoms, atomCount, real: false,
-    formula: Object.entries(atoms).sort(([a], [b]) => a.localeCompare(b))
-      .map(([symbol, count]) => displayTerm(symbol, count)).join(""),
-    ...fictionalName(key, atoms, atomCount),
+    formula: parts.map(([symbol, count]) => displayTerm(symbol, count)).join(""),
+    ...fictionalName(key, parts, atomCount),
   };
 }
 
