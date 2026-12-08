@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f3">
+  <meta name="description" content="An infinite chemistry sandbox. Mix elements, discover compounds, and make a little mayhem.">
+  <title>Mixmatter · The infinite chemistry sandbox</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23C9ADF8'/%3E%3Cpath d='M24 7v34M7 24h34M12 12l24 24m0-24L12 36' stroke='%23211b29' stroke-width='2.5'/%3E%3Ccircle cx='24' cy='24' r='7' fill='%23211b29'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a class="wordmark" href="#top" aria-label="Mixmatter home"><span class="brand-mark" aria-hidden="true">✳︎</span> mixmatter<span class="wordmark-dot">.</span></a>
+      <nav aria-label="Game">
+        <a class="nav-link current" href="#lab">The Lab</a>
+        <a class="nav-link" href="#discoveries">Discoveries <span class="nav-count" id="nav-count">0</span></a>
+      </nav>
+      <button class="help-button" id="help-button" type="button" aria-label="How to play"><span aria-hidden="true">?</span> <span class="help-label">How to play</span></button>
+    </div>
+  </header>
+
+  <main class="frame" id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="signal" aria-hidden="true"></span> THE INFINITE CHEMISTRY SANDBOX</p>
+        <h1 id="hero-title">Make a little<br><em>mayhem.</em></h1>
+        <p class="hero-description">Mix real elements. Discover real and wildly imaginary compounds. Then mix those, too.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <img src="assets/molecule.webp" alt="">
+      </div>
+      <span class="hero-spark" aria-hidden="true">✧</span>
+    </section>
+
+    <div class="workspace">
+      <div class="lab-column" id="lab">
+        <section class="panel bench" aria-labelledby="bench-title">
+          <div class="section-head">
+            <div class="section-heading">
+              <span class="section-icon lilac" data-icon="flask"></span>
+              <div><h2 id="bench-title">Mixing Bench</h2><p>Pick at least two ingredients to start a reaction.</p></div>
+            </div>
+            <button class="secondary" id="random-button" type="button"><span data-icon="shuffle"></span> Surprise me</button>
+          </div>
+          <div class="mix-tray" id="mix-tray" aria-label="Selected ingredients"></div>
+          <div class="mix-actions" id="mix-actions">
+            <button class="text-button" type="button" id="clear-button" disabled><span data-icon="trash"></span> Clear bench</button>
+            <button class="mix-button" type="button" id="mix-button" disabled><span aria-hidden="true">✦</span> Combine <span class="keycap" aria-hidden="true">Ctrl ↵</span></button>
+          </div>
+          <div id="latest-result" class="latest-result" hidden></div>
+          <p id="game-status" class="sr-only" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="panel periodic" aria-labelledby="periodic-title">
+          <div class="section-head">
+            <div class="section-heading">
+              <span class="section-icon mint" data-icon="grid"></span>
+              <div><h2 id="periodic-title">Periodic Table</h2><p>All 118 elements at your fingertips.</p></div>
+            </div>
+            <label class="search"><span data-icon="search"></span><input id="element-search" type="search" aria-label="Find an element" placeholder="Find an element…" autocomplete="off"></label>
+          </div>
+          <div class="legend" id="legend" aria-label="Filter by element family"></div>
+          <p class="table-empty" id="table-empty" hidden>No matching elements. Try a different search or family.</p>
+          <div class="table-scroll" tabindex="0" aria-label="Periodic table grid, scroll horizontally on small screens">
+            <div class="element-grid" id="element-grid"></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="panel journal" id="discoveries" aria-labelledby="journal-title">
+        <div class="section-head">
+          <div class="section-heading">
+            <span class="section-icon peach" data-icon="book"></span>
+            <div><h2 id="journal-title">Discoveries</h2><p>Your compound collection</p></div>
+          </div>
+          <span class="count" id="journal-count" aria-label="0 discoveries">0</span>
+        </div>
+        <div class="journal-filters" id="journal-filters" role="group" aria-label="Filter discoveries">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="real" aria-pressed="false">Real</button>
+          <button type="button" data-filter="fictional" aria-pressed="false">Fictional</button>
+        </div>
+        <div id="journal-body"></div>
+
+        <div class="recipe-box">
+          <p class="eyebrow"><span aria-hidden="true">✦</span> TRY A CLASSIC</p>
+          <button class="recipe-button" type="button" data-recipe="H,H,O"><span>H + H + O</span><span aria-hidden="true">→</span></button>
+          <button class="recipe-button" type="button" data-recipe="Na,Cl"><span>Na + Cl</span><span aria-hidden="true">→</span></button>
+        </div>
+      </aside>
+    </div>
+    <footer><span>✳︎ &nbsp; mixmatter.</span></footer>
+  </main>
+
+  <a class="bench-jump" id="bench-jump" href="#lab" hidden></a>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="section-head">
+      <span class="section-icon lilac" data-icon="flask"></span>
+      <form method="dialog"><button class="icon-button" aria-label="Close help"><span data-icon="close"></span></button></form>
+    </div>
+    <h2 id="help-title">How to play</h2>
+    <ol>
+      <li>Pick any two or more elements. Click an element again to add another atom.</li>
+      <li>Combine them to discover a compound. The game labels familiar formulas as real and invents a name for the rest.</li>
+      <li>Add discoveries back to the bench with their <strong>+</strong> buttons. Bigger compounds get weirder names.</li>
+    </ol>
+    <p>This is a recipe game. The labels match a curated set of formulas, and the game doesn’t simulate reactions.</p>
+    <form method="dialog"><button class="mix-button">Back to the lab <span aria-hidden="true">↗</span></button></form>
+  </dialog>
+</body>
+</html>

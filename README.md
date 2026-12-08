@@ -1,0 +1,23 @@
+# Mixmatter
+
+Mixmatter is an open-ended chemistry sandbox. Pick from all 118 elements, combine as many ingredients as you like, and reuse discoveries to make ever stranger compounds.
+
+## Play locally
+
+Serve this folder over HTTP with any static server. With Python installed, run:
+
+```sh
+python3 -m http.server 3000
+```
+
+Open http://localhost:3000. The game needs no build step, server-side code, or account. Your discovery journal is saved in the current browser.
+
+## How mixing works
+
+Every click adds one atom or one full copy of an existing compound. Pick two or more ingredients and click **Combine** or press **Ctrl+Enter** (**Command+Enter** on macOS). Try H + H + O for water, then mix that discovery with O to find hydrogen peroxide.
+
+Every result is keyed by its exact elemental composition, so changing ingredient order or arriving at the same formula by another route won't create duplicates. A curated list identifies familiar real formulas, including a few elemental molecules. Mixing is a game mechanic and does not simulate chemical reactions or distinguish different structures with the same formula.
+
+Other results receive a deterministic name. The naming grammar escalates through five levels as atom counts grow. Atom counts use JavaScript BigInt, so repeated recombination can exceed the safe integer range without losing precision. There is no fixed end state or maximum recipe size in the rules.
+
+The fonts in `assets/` are distributed under the included SIL Open Font Licenses. The banner illustration was generated for this project.
