@@ -37,8 +37,10 @@ export const reactions = new Map([
 ]);
 
 export function detectReaction(ingredients, waterKey) {
-  const elements = new Set(ingredients.map(item => item.symbol));
-  if (ingredients.some(item => item.key === waterKey)) {
+  const symbols = ingredients.map(item => item.symbol);
+  const elements = new Set(symbols);
+  const stagedWater = elements.has("O") && symbols.filter(symbol => symbol === "H").length >= 2;
+  if (stagedWater || ingredients.some(item => item.key === waterKey)) {
     // In a mixed tray, the first match is the strongest scripted event.
     for (const [id, event] of reactions) {
       if (event.metals?.some(symbol => elements.has(symbol))) return id;

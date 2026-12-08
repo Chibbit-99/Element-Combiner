@@ -14,7 +14,7 @@ Open http://localhost:3000. The game needs no build step, server-side code, or a
 
 ## How mixing works
 
-Every click adds one atom or one full copy of an existing compound. Pick two or more ingredients and click **Combine** or press **Ctrl+Enter** (**Command+Enter** on macOS). Try H + H + O for water, then mix that discovery with O to find hydrogen peroxide. Try mixing Water with Francium to see the Francium Cascade.
+Every click adds one atom or one full copy of an existing compound. Pick two or more ingredients and click **Combine** or press **Ctrl+Enter** (**Command+Enter** on macOS). Try H + H + O for water, then mix that discovery with O to find hydrogen peroxide. Mix Water with Francium to trigger the Francium Cascade and discover the Francium Cascade Adduct. You can also add H + H + O directly with the Francium.
 
 Every result is keyed by its exact elemental composition, so changing ingredient order or arriving at the same formula by another route won't create duplicates. A curated list identifies familiar real formulas, including a few elemental molecules. Scripted reactivity events depend on which ingredients you added. They leave a note in the journal while the result retains the combined formula for future recipes. The Francium Cascade is fictional and inspired by trends in alkali-metal reactivity.
 

@@ -62,6 +62,7 @@ function atomsFromFormula(formula) {
 }
 
 const waterKey = compositionKey(atomsFromFormula("H2O"));
+const cascadeAdductKey = compositionKey(atomsFromFormula("FrH2O"));
 
 const known = new Map(classics.map(([formula, name, description, kind = "compound"]) => [
   compositionKey(atomsFromFormula(formula)),
@@ -190,6 +191,13 @@ function identify(atoms) {
   const atomCount = Object.values(atoms).reduce((total, count) => total + count, 0n);
   const classic = known.get(key);
   if (classic) return { ...classic, key, atoms, atomCount, real: true };
+  if (key === cascadeAdductKey) {
+    return {
+      key, atoms, atomCount, real: false, formula: "FrH₂O",
+      name: "Francium Cascade Adduct", chaos: "Cascade residue",
+      description: "The fictional residue of the Cascade. The bench keeps it stable enough to remix.",
+    };
+  }
 
   const parts = Object.entries(atoms).sort(([a], [b]) =>
     (namingRank.get(a) ?? 0) - (namingRank.get(b) ?? 0) || bySymbol.get(a).number - bySymbol.get(b).number
