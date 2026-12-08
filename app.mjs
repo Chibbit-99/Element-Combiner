@@ -1,5 +1,6 @@
 import { elements, families, bySymbol } from "./elements.mjs";
 import { combine, recoverCompound } from "./chemistry.mjs";
+import { reactions } from "./reactivity.mjs";
 
 const icons = {
   flask: '<path d="M9 3h6m-5 0v6L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9V3M8 15h8"/><path d="M10 18h.01m3-1h.01"/>',
@@ -45,9 +46,11 @@ let storageNotice = "";
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
   if (Array.isArray(saved)) {
-    for (const key of saved) {
-      const item = recoverCompound(key);
-      if (item) discoveries.set(key, item);
+    for (const entry of saved) {
+      const item = recoverCompound(typeof entry === "string" ? entry : entry?.key);
+      if (!item) continue;
+      item.events = Array.isArray(entry?.events) ? [...new Set(entry.events.filter(id => reactions.has(id)))] : [];
+      discoveries.set(item.key, item);
     }
   }
 } catch {
@@ -56,7 +59,8 @@ try {
 
 function saveDiscoveries() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify([...discoveries.keys()]));
+    const entries = Array.from(discoveries.values(), ({ key, events }) => events.length ? { key, events } : key);
+    localStorage.setItem(storageKey, JSON.stringify(entries));
     storageNotice = "";
   } catch {
     storageNotice = "New discoveries could not be saved on this device.";
@@ -216,6 +220,32 @@ function discoveryBadge(item) {
   return badge;
 }
 
+function reactionReport(event) {
+  const report = document.createElement("div");
+  report.className = `reaction-report effect-${event.effect}`;
+  const details = document.createElement("div");
+  const level = document.createElement("p");
+  level.className = "eyebrow";
+  level.textContent = event.level.toUpperCase();
+  const title = document.createElement("h4");
+  title.textContent = event.title;
+  const description = document.createElement("p");
+  description.textContent = event.description;
+  details.append(level, title, description);
+  if (event.context) {
+    const context = document.createElement("p");
+    context.className = "reaction-context";
+    context.textContent = event.context;
+    details.append(context);
+  }
+  const graphic = document.createElement("span");
+  graphic.className = "reaction-graphic";
+  graphic.textContent = event.effect === "fizz" ? "◌" : "✷";
+  graphic.setAttribute("aria-hidden", "true");
+  report.append(details, graphic);
+  return report;
+}
+
 function renderLatest() {
   const target = get("latest-result");
   target.hidden = false;
@@ -244,6 +274,7 @@ function renderLatest() {
   const product = latest;
   reuse.addEventListener("click", () => addIngredient(product));
   side.append(discoveryBadge(latest), reuse);
+  if (latest.reaction) target.append(reactionReport(reactions.get(latest.reaction)));
   target.append(notes, side);
   requestAnimationFrame(() => target.classList.add("revealed"));
 }
@@ -278,6 +309,12 @@ function renderJournal() {
       formula.textContent = item.formula;
       formula.title = item.formula;
       details.append(title, formula, discoveryBadge(item));
+      for (const id of item.events) {
+        const event = document.createElement("span");
+        event.className = "reaction-tag";
+        event.textContent = "✷ " + reactions.get(id).title;
+        details.append(event);
+      }
       const add = button(`Add ${item.name} to the bench`, "icon-button add-discovery");
       add.innerHTML = icon("plus");
       add.addEventListener("click", () => addIngredient(item));
@@ -297,21 +334,24 @@ function renderJournal() {
 function react() {
   if (ingredients.length < 2) return;
   latest = combine(ingredients);
-  latestWasNew = !discoveries.has(latest.key);
-  if (latestWasNew) {
-    discoveries.set(latest.key, latest);
+  const existing = discoveries.get(latest.key);
+  latestWasNew = !existing;
+  const events = existing?.events ?? [];
+  const newEvent = latest.reaction && !events.includes(latest.reaction);
+  if (latestWasNew || newEvent) {
+    discoveries.set(latest.key, { ...latest, events: newEvent ? [...events, latest.reaction] : events });
     saveDiscoveries();
-    if (journalFilter !== "all") {
-      const visibleFilter = latest.real ? "real" : "fictional";
-      if (visibleFilter !== journalFilter) setJournalFilter("all");
-    }
+    const visibleFilter = latest.real ? "real" : "fictional";
+    if (journalFilter !== "all" && visibleFilter !== journalFilter) setJournalFilter("all");
     renderJournal();
   }
   ingredients.length = 0;
   renderTray();
   renderLatest();
   get("latest-result").querySelector("button").focus({ preventScroll: true });
-  status(`${latestWasNew ? "Discovered" : "Already discovered"} ${latest.name}. ${latest.real ? "Real" : "Fictional"}.`);
+  const event = reactions.get(latest.reaction);
+  const announcement = event ? `${event.level}. ${event.title}. ` : "";
+  status(announcement + `${latestWasNew ? "Discovered" : "Already discovered"} ${latest.name}. ${latest.real ? "Real" : "Fictional"}.`);
 }
 
 function setJournalFilter(filter) {

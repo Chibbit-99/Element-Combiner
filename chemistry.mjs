@@ -1,4 +1,5 @@
 import { bySymbol } from "./elements.mjs";
+import { detectReaction } from "./reactivity.mjs";
 
 const classics = [
   ["H2O", "Water", "An everyday molecule with two hydrogen atoms and one oxygen atom."],
@@ -60,6 +61,8 @@ function atomsFromFormula(formula) {
     ([, symbol, count]) => [symbol, BigInt(count || 1)]));
 }
 
+const waterKey = compositionKey(atomsFromFormula("H2O"));
+
 const known = new Map(classics.map(([formula, name, description, kind = "compound"]) => [
   compositionKey(atomsFromFormula(formula)),
   { name, description, kind, formula: formula.replace(/\d+/g, toSubscript) },
@@ -93,12 +96,19 @@ const anionNames = {
 
 const tiers = [
   { limit: 4n, chaos: "Unusual" },
-  { limit: 8n, chaos: "Oddball", modifiers: ["metastable", "fluxional", "high-strain", "anharmonic"] },
-  { limit: 16n, chaos: "Unhinged", modifiers: ["hypercoordinated", "radical-coupled", "overbridged", "valence-strained"] },
-  { limit: 64n, chaos: "Symmetry breach", modifiers: ["symmetry-inverted", "coordination-runaway", "antibonding-saturated", "polymorph-unstable"] },
-  { limit: null, chaos: "Valence overflow", modifiers: ["valence-fractured", "orbital-runaway", "topology-collapsed", "symmetry-catastrophic"] },
+  { limit: 8n, chaos: "Oddball", modifiers: ["metastable", "fluxional", "high-strain", "anharmonic", "defect-rich", "anisotropic", "quench-trapped", "spin-paired"] },
+  { limit: 16n, chaos: "Unhinged", modifiers: ["hypercoordinated", "radical-coupled", "overbridged", "valence-strained", "orbital-locked", "spin-frustrated", "bond-inverted", "torsion-trapped"] },
+  { limit: 64n, chaos: "Symmetry breach", modifiers: ["symmetry-inverted", "coordination-runaway", "antibonding-saturated", "polymorph-unstable", "parity-scrambled", "spin-feral", "lattice-sheared", "orbital-tangled"] },
+  { limit: null, chaos: "Valence overflow", modifiers: ["valence-fractured", "orbital-runaway", "topology-collapsed", "symmetry-catastrophic", "bond-order-overdrawn", "hypervalence-saturated", "spin-cascade", "coordination-overflow"] },
 ];
 const phases = ["α", "β", "γ", "δ", "ε", "ζ"];
+const labNames = {
+  metals: ["Lattice Mutiny", "Coordination Debt", "The Unlicensed Crystal", "Vacancy Stampede"],
+  halogens: ["Electron Pickpocket", "The Halide Spiral", "Orbital Overdraft", "The Bond Snatcher"],
+  default: ["Valence Appeal", "The Radical Union", "The Symmetry Incident", "Forbidden Polymorph"],
+};
+const coordinationMotifs = ["edge-sharing array", "twisted cage", "bridged ladder", "nested polyhedron"];
+const defectMotifs = ["vacancy cascade", "spin inversion", "fault spiral", "strain wave"];
 
 const capitalise = word => word[0].toUpperCase() + word.slice(1);
 const elementName = symbol => bySymbol.get(symbol).name.toLowerCase();
@@ -142,16 +152,37 @@ function fictionalName(key, parts, atomCount) {
   const base = stoichiometricName(parts);
   if (!modifiers) return { name: capitalise(base), chaos };
 
-  const seed = hash(key);
-  const modifier = modifiers[(seed >>> 16) % modifiers.length];
-  const phase = phases[(seed >>> 8) % phases.length];
-  let annotation = tier >= 3 ? ` (phase ${phase})` : "";
+  const pick = (choices, label) => choices[hash(key + "/" + label) % choices.length];
+  const modifier = pick(modifiers, "modifier");
+  const phase = pick(phases, "phase");
+  if (tier === 1) {
+    const styles = [`${modifier} ${base}`, `${base} (${modifier} form)`, `phase-${phase} ${base}`];
+    return { name: capitalise(pick(styles, "style")), chaos };
+  }
+
+  const motif = pick(coordinationMotifs, "coordination");
+  const defect = pick(defectMotifs, "defect");
+  const variant = `${phase}-${1 + hash(key + "/variant") % 99}`;
+  const families = parts.map(([symbol]) => bySymbol.get(symbol).family);
+  const aliases = families.includes("halogen") ? labNames.halogens :
+    families.some(family => ["alkali", "alkaline", "transition", "post", "lanthanide", "actinide"].includes(family)) ? labNames.metals : labNames.default;
+  const alias = pick(aliases, "alias");
+
+  const styles = [
+    `${modifier} ${base} (phase ${phase})`,
+    `${base}, ${motif} polymorph ${variant}`,
+    `${modifier} ${base} · ${phase}-phase ${defect}`,
+  ];
+  if (tier >= 3) {
+    styles.push(`${base} var. ${variant} “${alias}”`, `${modifier} ${base}, ${motif} with ${defect}`);
+  }
   if (tier === 4) {
     const count = String(atomCount);
-    const size = count.length <= 6 ? `${count} atoms` : `~${count[0]}.${count.slice(1, 3)} × 10${toSuperscript(count.length - 1)} atoms`;
-    annotation = ` (phase ${phase}, ${size})`;
+    const size = count.length <= 6 ? count : `~${count[0]}.${count.slice(1, 3)} × 10${toSuperscript(count.length - 1)}`;
+    const name = pick(styles, "style");
+    return { name: `${capitalise(name)} · ${size} atoms`, chaos };
   }
-  return { name: capitalise(modifier) + " " + base + annotation, chaos };
+  return { name: capitalise(pick(styles, "style")), chaos };
 }
 
 function identify(atoms) {
@@ -178,7 +209,9 @@ export function combine(ingredients) {
       atoms[symbol] = (atoms[symbol] ?? 0n) + count;
     }
   }
-  return identify(atoms);
+  const compound = identify(atoms);
+  const reaction = detectReaction(ingredients, waterKey);
+  return reaction ? { ...compound, reaction } : compound;
 }
 
 export function recoverCompound(key) {
